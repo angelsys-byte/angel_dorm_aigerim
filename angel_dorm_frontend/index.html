@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Электронный пропуск | Айгерим</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-sm bg-white rounded-xl shadow-md p-4 mb-4">
+        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Проверка пропуска (Ввод ИИН)</label>
+        <div class="flex space-x-2">
+            <input type="text" id="iinInput" value="080504651820" maxlength="12" 
+                class="flex-grow px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button onclick="loadStudentPass()" 
+                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+                Войти
+            </button>
+        </div>
+    </div>
+
+    <div id="passCard" class="hidden w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-200">
+        <div class="bg-gradient-to-r from-blue-700 to-blue-900 p-6 text-center text-white">
+            <h2 class="text-lg font-bold tracking-wide uppercase">Цифровой пропуск</h2>
+            <p class="text-xs opacity-70 mt-0.5">Дом студентов «Айгерим»</p>
+        </div>
+
+        <div class="p-6 flex flex-col items-center text-center">
+            <img id="studentPhoto" src="" class="w-28 h-28 rounded-full object-cover border-4 border-blue-500 shadow-md mb-4">
+            <h3 id="studentName" class="text-xl font-bold text-gray-800 px-2">Загрузка...</h3>
+            
+            <div id="statusBadge" class="mt-2 text-xs font-bold px-3 py-1 rounded-full uppercase"></div>
+            
+            <div class="mt-2 bg-blue-50 text-blue-700 text-sm font-semibold px-4 py-1 rounded-full border border-blue-200">
+                Квартира: <span id="studentApt">-</span>
+            </div>
+
+            <div class="w-full border-t border-dashed border-gray-200 my-4"></div>
+
+            <div class="bg-white p-3 rounded-2xl shadow-inner border border-gray-100">
+                <div id="qrcode"></div>
+            </div>
+
+            <div class="mt-4 flex items-center space-x-1.5 text-sm text-red-500 font-medium bg-red-50 px-3 py-1 rounded-lg">
+                <span class="animate-pulse h-2 w-2 rounded-full bg-red-500"></span>
+                <span>Обновление через: <span id="timerText">--</span> сек</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="errorCard" class="hidden w-full max-w-sm bg-white rounded-2xl shadow-xl p-6 text-center">
+        <div class="text-4xl mb-2">🔍</div>
+        <h3 class="text-lg font-bold text-gray-800">Студент не найден</h3>
+        <p class="text-sm text-gray-500 mt-1">Сначала заполните форму на странице register.html</p>
+    </div>
+
+    <script>
+        let currentIIN = '';
+        let updateInterval = null;
+        const qrContainer = document.getElementById("qrcode");
+        
+        // Используем строго localhost
+        const API_BASE = 'http://localhost:8000/api';
+
+        async function loadStudentPass() {
+            const inputVal = document.getElementById('iinInput').value.trim();
+            if (inputVal.length !== 12 || isNaN(inputVal)) {
+                alert('Введите 12 цифр ИИН!');
+                return;
+            }
+            currentIIN = inputVal;
+            clearInterval(updateInterval); 
+            await fetchAndDrawQR();
+        }
+
+        async function fetchAndDrawQR() {
+            try {
+                const response = await fetch(`${API_BASE}/student/${currentIIN}/qr_data`);
+                
+                if (!response.ok) {
+                    document.getElementById('passCard').classList.add('hidden');
+                    document.getElementById('errorCard').classList.remove('hidden');
+                    return;
+                }
+
+                const data = await response.json();
+                
+                document.getElementById('passCard').classList.remove('hidden');
+                document.getElementById('errorCard').classList.add('hidden');
+
+                document.getElementById('studentName').innerText = data.full_name;
+                document.getElementById('studentApt').innerText = data.apartment;
+                
+                // Показываем реальное фото если оно сохранено, иначе генерируем аватар
+                if (data.photo_path) {
+                    document.getElementById('studentPhoto').src = `http://localhost:8000/uploads/${data.photo_path}`;
+                } else {
+                    document.getElementById('studentPhoto').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(data.full_name)}&background=007AFF&color=ffffff&size=150`;
+                }
+
+                // Отрисовка статуса
+                const badge = document.getElementById('statusBadge');
+                badge.innerText = data.status;
+                if(data.status === 'Одобрен') {
+                    badge.className = "mt-2 text-xs font-bold px-3 py-1 rounded-full uppercase bg-green-100 text-green-800";
+                } else {
+                    badge.className = "mt-2 text-xs font-bold px-3 py-1 rounded-full uppercase bg-yellow-100 text-yellow-800";
+                }
+
+                qrContainer.innerHTML = "";
+                const qrPayload = JSON.stringify({ iin: currentIIN, token: data.current_token });
+                
+                new QRCode(qrContainer, {
+                    text: qrPayload, width: 180, height: 180,
+                    colorDark : "#1f2937", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.H
+                });
+
+                startTimer(data.valid_for_seconds);
+            } catch (error) {
+                alert('Ошибка соединения с бэкендом!');
+            }
+        }
+
+        function startTimer(secondsLeft) {
+            let timeLeft = secondsLeft;
+            document.getElementById('timerText').innerText = timeLeft;
+            updateInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerText').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(updateInterval);
+                    fetchAndDrawQR(); 
+                }
+            }, 1000);
+        }
+
+        loadStudentPass();
+    </script>
+</body>
+</html>

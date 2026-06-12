@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Сканер Охраны | Айгерим</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col">
+
+    <header class="bg-gray-800 p-4 text-center shadow-md">
+        <h1 class="text-xl font-bold tracking-wider">СКАНЕР ПРОПУСКОВ</h1>
+        <p class="text-xs text-gray-400">ANgel System • Пост охраны</p>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center justify-center p-4">
+        
+        <button id="startBtn" onclick="initCamera()" class="mb-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition">
+            📷 Включить камеру сканера
+        </button>
+
+        <div id="scanner-container" class="hidden w-full max-w-sm bg-white rounded-2xl overflow-hidden shadow-2xl border-4 border-gray-700">
+            <div id="reader" class="w-full"></div>
+        </div>
+
+        <div id="resultCard" class="hidden w-full max-w-sm mt-6 rounded-2xl p-6 text-center shadow-2xl">
+            <div id="resultIcon" class="text-5xl mb-4"></div>
+            <h2 id="resultTitle" class="text-2xl font-bold mb-2"></h2>
+            
+            <div id="studentInfo" class="hidden mt-4 bg-white/20 rounded-xl p-4 backdrop-blur-sm">
+                <img id="studentPhoto" src="" class="w-24 h-24 rounded-full mx-auto border-4 border-white mb-3 object-cover">
+                <p id="studentName" class="font-bold text-lg"></p>
+                <p id="studentApt" class="text-sm opacity-90 mt-1"></p>
+            </div>
+
+            <p id="errorMessage" class="text-sm mt-2 font-medium"></p>
+
+            <button onclick="resetScanner()" class="mt-6 w-full bg-white text-gray-900 font-bold py-3 rounded-xl shadow-lg hover:bg-gray-200">
+                Сканировать следующий
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api/scanner';
+        let html5Qrcode;
+
+        function initCamera() {
+            document.getElementById('startBtn').classList.add('hidden');
+            document.getElementById('scanner-container').classList.remove('hidden');
+
+            // Создаем экземпляр сканера без встроенного интерфейса (работает стабильнее)
+            html5Qrcode = new Html5Qrcode("reader");
+            
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+            // Запуск камеры (user - фронтальная, environment - задняя)
+            html5Qrcode.start(
+                { facingMode: "environment" }, 
+                config, 
+                onScanSuccess, 
+                onScanFailure
+            ).catch(err => {
+                alert("Ошибка доступа к камере! Проверьте разрешения в настройках Safari.");
+                document.getElementById('startBtn').classList.remove('hidden');
+                document.getElementById('scanner-container').classList.add('hidden');
+            });
+        }
+
+        async function onScanSuccess(decodedText) {
+            html5Qrcode.stop();
+            
+            try {
+                const qrData = JSON.parse(decodedText);
+                
+                // Формируем запрос верификации
+                const verifyRequest = {
+                    iin: qrData.iin,
+                    scanned_token: qrData.token
+                };
+
+                // Отправляем на простую проверку токена (без биометрии)
+                const res = await fetch(`${API_BASE}/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(verifyRequest)
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    showResult('success', data.message, '', data.student_info);
+                } else {
+                    showResult('error', 'ДОСТУП ЗАПРЕЩЕН', data.message);
+                }
+            } catch (error) {
+                showResult('error', 'ОШИБКА', `Не удается прочитать QR код: ${error.message}`);
+            }
+        }
+
+        function onScanFailure(error) { /* Холостой пропуск кадров */ }
+
+        function showResult(type, title, message = '', studentInfo = null) {
+            const card = document.getElementById('resultCard');
+            const icon = document.getElementById('resultIcon');
+            const titleEl = document.getElementById('resultTitle');
+            const errorMsg = document.getElementById('errorMessage');
+            const infoBox = document.getElementById('studentInfo');
+
+            card.classList.remove('hidden', 'bg-green-500', 'bg-red-500');
+            infoBox.classList.add('hidden');
+
+            if (type === 'success') {
+                card.classList.add('bg-green-500');
+                icon.innerText = '✅';
+                titleEl.innerText = title;
+                errorMsg.innerText = message;
+                
+                if(studentInfo) {
+                    infoBox.classList.remove('hidden');
+                    document.getElementById('studentName').innerText = studentInfo.full_name;
+                    document.getElementById('studentApt').innerText = `Квартира: ${studentInfo.apartment}`;
+                    
+                    // Показываем реальное фото если оно есть, иначе аватар
+                    if (studentInfo.photo && studentInfo.photo !== "Нет фото (показать заглушку)") {
+                        document.getElementById('studentPhoto').src = `http://localhost:8000/uploads/${studentInfo.photo}`;
+                    } else {
+                        document.getElementById('studentPhoto').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(studentInfo.full_name)}&background=ffffff&color=22c55e&size=150`;
+                    }
+                }
+            } else {
+                card.classList.add('bg-red-500');
+                icon.innerText = '❌';
+                titleEl.innerText = title;
+                errorMsg.innerText = message;
+            }
+        }
+
+        function resetScanner() {
+            document.getElementById('resultCard').classList.add('hidden');
+            initCamera();
+        }
+    </script>
+</body>
+</html>

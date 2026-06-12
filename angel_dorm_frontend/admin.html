@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель Администратора | Айгерим</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <nav class="bg-blue-800 text-white p-4 shadow-md">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">ANgel System: Дом студентов</h1>
+            <div class="flex items-center space-x-4">
+                <span class="text-sm opacity-80">Кабинет 234</span>
+                <button onclick="downloadExcel()" class="bg-green-500 hover:bg-green-600 px-4 py-2 rounded font-medium transition">
+                    📥 Скачать списки (Excel)
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-6 mt-6">
+        
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Новые заявки на заселение</h2>
+
+        <div id="alertBox" class="hidden mb-4 p-4 rounded-lg text-sm text-center font-medium"></div>
+
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Фото</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ФИО / ИИН</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Курс / Спец</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Контакты</th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Действие</th>
+                    </tr>
+                </thead>
+                <tbody id="applicationsTable" class="bg-white divide-y divide-gray-200">
+                    <tr>
+                        <td colspan="4" class="px-6 py-4 text-center text-gray-500">Загрузка данных...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <div id="settleModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">Заселение студента</h3>
+            <p id="modalStudentName" class="text-sm text-gray-600 mb-4 font-medium"></p>
+            
+            <label class="block text-sm font-medium text-gray-700 mb-1">Выберите свободную квартиру:</label>
+            <select id="apartmentSelect" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-6 focus:ring-blue-500">
+                <option value="">Загрузка квартир...</option>
+            </select>
+
+            <div class="flex justify-end space-x-3">
+                <button onclick="closeModal()" class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300">Отмена</button>
+                <button onclick="confirmSettle()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Заселить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStudentId = null;
+        const API_BASE = 'http://127.0.0.1:8000/api/admin';
+
+        // 1. Загрузка списка заявок при открытии страницы
+        async function loadApplications() {
+            try {
+                const res = await fetch(`${API_BASE}/applications`);
+                const students = await res.json();
+                const tbody = document.getElementById('applicationsTable');
+                
+                if (students.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-8 text-center text-gray-500">Нет новых заявок</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = students.map(s => {
+                    let photoUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(s.full_name)}&background=007AFF&color=ffffff&size=100`;
+                    if (s.photo_path) {
+                        photoUrl = `http://127.0.0.1:8000/uploads/${s.photo_path}`;
+                    }
+                    return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <img src="${photoUrl}" alt="${s.full_name}" class="w-12 h-12 rounded-full object-cover border-2 border-gray-300">
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="font-medium text-gray-900">${s.full_name}</div>
+                            <div class="text-sm text-gray-500">${s.iin}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">${s.course} курс</div>
+                            <div class="text-sm text-gray-500">${s.faculty_specialty}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${s.phone_number}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                            <button onclick="openModal(${s.id}, '${s.full_name}')" class="bg-blue-100 text-blue-700 px-3 py-1 rounded font-medium hover:bg-blue-200">
+                                Выбрать место
+                            </button>
+                        </td>
+                    </tr>
+                `}).join('');
+            } catch (error) {
+                console.error("Ошибка загрузки заявок", error);
+            }
+        }
+
+        // 2. Открытие модального окна и загрузка свободных квартир
+        async function openModal(studentId, studentName) {
+            currentStudentId = studentId;
+            document.getElementById('modalStudentName').innerText = `Студент: ${studentName}`;
+            document.getElementById('settleModal').classList.remove('hidden');
+
+            const select = document.getElementById('apartmentSelect');
+            select.innerHTML = '<option value="">Загрузка...</option>';
+
+            try {
+                const res = await fetch(`${API_BASE}/apartments/available`);
+                const apartments = await res.json();
+                
+                if(apartments.length === 0) {
+                    select.innerHTML = '<option value="">Нет свободных мест!</option>';
+                    return;
+                }
+
+                select.innerHTML = apartments.map(a => 
+                    `<option value="${a.id}">Кв. ${a.apartment_number} (Мест: ${a.occupied_beds} из ${a.max_beds})</option>`
+                ).join('');
+            } catch (error) {
+                console.error("Ошибка загрузки квартир", error);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('settleModal').classList.add('hidden');
+            currentStudentId = null;
+        }
+
+        // 3. Подтверждение заселения (отправка на сервер)
+        async function confirmSettle() {
+            const apartmentId = document.getElementById('apartmentSelect').value;
+            if (!apartmentId) return alert("Выберите квартиру!");
+
+            try {
+                const res = await fetch(`${API_BASE}/settle/${currentStudentId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ apartment_id: parseInt(apartmentId) })
+                });
+                const result = await res.json();
+
+                if (res.ok) {
+                    closeModal();
+                    showAlert(`✅ Успех! ${result.message}. Выдан ${result.order_number}`, 'success');
+                    loadApplications(); // Обновляем таблицу
+                } else {
+                    alert(result.detail);
+                }
+            } catch (error) {
+                alert("Ошибка сервера");
+            }
+        }
+
+        // 4. Скачивание Excel отчета
+        function downloadExcel() {
+            // Браузер сам начнет скачивание по этой ссылке
+            window.location.href = `${API_BASE}/export/reports`;
+        }
+
+        function showAlert(message, type) {
+            const box = document.getElementById('alertBox');
+            box.classList.remove('hidden', 'bg-green-100', 'text-green-800');
+            box.classList.add('bg-green-100', 'text-green-800');
+            box.innerHTML = message;
+            setTimeout(() => box.classList.add('hidden'), 5000); // Скрыть через 5 секунд
+        }
+
+        // Запускаем загрузку таблицы при открытии
+        loadApplications();
+    </script>
+</body>
+</html>

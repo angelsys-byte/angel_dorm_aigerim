@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ Панель | ANgel System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        .editable:hover { background-color: #f0f0f0; cursor: pointer; }
+        .editable { padding: 4px 8px; border-radius: 4px; }
+        .apartment-card { 
+            transition: all 0.3s ease; 
+            cursor: pointer;
+        }
+        .apartment-card:hover { 
+            transform: scale(1.05); 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .apartment-free { background-color: #dcfce7; }
+        .apartment-full { background-color: #fee2e2; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+<!-- НАВИГАЦИЯ -->
+<nav class="bg-blue-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-4">
+        <div class="flex justify-between items-center">
+            <h1 class="text-2xl font-bold">⚙️ ANgel System - Администратор</h1>
+            <div class="flex gap-4">
+                <button onclick="downloadExcel()" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg font-medium transition">
+                    📥 Скачать отчет Excel
+                </button>
+                <button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg font-medium transition">
+                    Выход
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ГЛАВНОЕ МЕНЮ ВКЛАДОК -->
+<div class="bg-white border-b border-gray-200 sticky top-16 z-30">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="flex gap-4 overflow-x-auto">
+            <button onclick="switchTab('students')" id="tab-students" class="tab-btn py-4 px-6 border-b-2 border-blue-600 text-blue-600 font-medium">
+                👥 Управление студентами
+            </button>
+            <button onclick="switchTab('settle')" id="tab-settle" class="tab-btn py-4 px-6 border-b-2 border-transparent hover:border-gray-300 text-gray-600 font-medium">
+                🏠 Заселение
+            </button>
+            <button onclick="switchTab('journal')" id="tab-journal" class="tab-btn py-4 px-6 border-b-2 border-transparent hover:border-gray-300 text-gray-600 font-medium">
+                📋 Журнал по курсам
+            </button>
+            <button onclick="switchTab('dorm-map')" id="tab-dorm-map" class="tab-btn py-4 px-6 border-b-2 border-transparent hover:border-gray-300 text-gray-600 font-medium">
+                🏢 Визуализация общежития
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- ===== ВКЛАДКА 1: УПРАВЛЕНИЕ СТУДЕНТАМИ ===== -->
+    <div id="tab-content-students" class="tab-content">
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-2xl font-bold mb-6">👥 Управление студентами</h2>
+            
+            <!-- Фильтры -->
+            <div class="grid grid-cols-4 gap-4 mb-6">
+                <input type="text" id="filterName" placeholder="Поиск по ФИО..." class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                <select id="filterStatus" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Все статусы</option>
+                    <option value="На рассмотрении">На рассмотрении</option>
+                    <option value="Одобрен">Одобрен</option>
+                    <option value="Отклонен">Отклонен</option>
+                </select>
+                <select id="filterCourse" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Все курсы</option>
+                    <option value="1">1 курс</option>
+                    <option value="2">2 курс</option>
+                    <option value="3">3 курс</option>
+                    <option value="4">4 курс</option>
+                </select>
+                <button onclick="applyFilters()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">
+                    🔍 Фильтр
+                </button>
+            </div>
+            
+            <!-- Таблица студентов -->
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="border px-4 py-2 text-left">ИИН</th>
+                            <th class="border px-4 py-2 text-left">ФИО</th>
+                            <th class="border px-4 py-2 text-left">Курс</th>
+                            <th class="border px-4 py-2 text-left">Специальность</th>
+                            <th class="border px-4 py-2 text-left">Телефон</th>
+                            <th class="border px-4 py-2 text-left">Статус</th>
+                            <th class="border px-4 py-2 text-left">Квартира</th>
+                            <th class="border px-4 py-2 text-center">Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsList">
+                        <tr><td colspan="8" class="text-center py-4">Загрузка...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ВКЛАДКА 2: ЗАСЕЛЕНИЕ ===== -->
+    <div id="tab-content-settle" class="tab-content hidden">
+        <div class="grid grid-cols-2 gap-6">
+            
+            <!-- Список студентов для заселения -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold mb-4">📋 Студенты на рассмотрении</h2>
+                <div id="pendingStudentsList" class="space-y-2 max-h-96 overflow-y-auto">
+                    <p class="text-gray-500">Загрузка...</p>
+                </div>
+            </div>
+            
+            <!-- Выбор квартиры и подтверждение -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold mb-4">🏠 Выбор квартиры</h2>
+                
+                <div id="settleForm" class="space-y-4 hidden">
+                    <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                        <p class="font-semibold">Выбранный студент:</p>
+                        <p id="selectedStudentInfo" class="text-gray-700 mt-1"></p>
+                    </div>
+                    
+                    <div>
+                        <label class="block font-semibold mb-2">Выберите свободную квартиру:</label>
+                        <div id="apartmentsSelect" class="max-h-64 overflow-y-auto space-y-2 border rounded-lg p-3">
+                            <p class="text-gray-500">Загрузка квартир...</p>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" id="selectedApartmentId">
+                    <input type="hidden" id="selectedStudentId">
+                    
+                    <div class="bg-gray-50 p-4 rounded-lg border">
+                        <p class="text-sm text-gray-600 mb-2">Выбранная квартира:</p>
+                        <p id="selectedApartmentInfo" class="font-semibold text-lg">—</p>
+                    </div>
+                    
+                    <button onclick="confirmSettle()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition">
+                        ✅ Подтвердить заселение
+                    </button>
+                    <button onclick="cancelSettle()" class="w-full bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 rounded-lg transition">
+                        Отмена
+                    </button>
+                </div>
+                
+                <div id="noSelection" class="text-center text-gray-500 py-8">
+                    ← Выберите студента слева
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ВКЛАДКА 3: ЖУРНАЛ ПО КУРСАМ ===== -->
+    <div id="tab-content-journal" class="tab-content hidden">
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-2xl font-bold mb-6">📋 Журнал заселения по курсам</h2>
+            
+            <!-- 4 вкладки для курсов -->
+            <div class="flex gap-2 mb-6 border-b">
+                <button onclick="switchCourse(1)" id="course-1" class="course-tab py-3 px-6 border-b-2 border-blue-600 text-blue-600 font-bold">
+                    1 Курс
+                </button>
+                <button onclick="switchCourse(2)" id="course-2" class="course-tab py-3 px-6 border-b-2 border-transparent hover:border-gray-300 text-gray-600 font-medium">
+                    2 Курс
+                </button>
+                <button onclick="switchCourse(3)" id="course-3" class="course-tab py-3 px-6 border-b-2 border-transparent hover:border-gray-300 text-gray-600 font-medium">
+                    3 Курс
+                </button>
+                <button onclick="switchCourse(4)" id="course-4" class="course-tab py-3 px-6 border-b-2 border-transparent hover:border-gray-300 text-gray-600 font-medium">
+                    4 Курс
+                </button>
+            </div>
+            
+            <!-- Таблица журнала -->
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="border px-4 py-2 text-left">ФИО</th>
+                            <th class="border px-4 py-2 text-left">Телефон</th>
+                            <th class="border px-4 py-2 text-left">Адрес прописки</th>
+                            <th class="border px-4 py-2 text-left">Квартира</th>
+                            <th class="border px-4 py-2 text-left">Номер ордера</th>
+                            <th class="border px-4 py-2 text-left">Дата заселения</th>
+                        </tr>
+                    </thead>
+                    <tbody id="journalTable">
+                        <tr><td colspan="6" class="text-center py-4">Загрузка...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ВКЛАДКА 4: ВИЗУАЛИЗАЦИЯ ОБЩЕЖИТИЯ ===== -->
+    <div id="tab-content-dorm-map" class="tab-content hidden">
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-2xl font-bold mb-6">🏢 Интерактивная визуализация общежития</h2>
+            
+            <div class="grid grid-cols-4 gap-4 mb-8">
+                <div class="bg-gray-100 p-3 rounded text-center">
+                    <p class="text-sm text-gray-600">Всего мест</p>
+                    <p id="totalBeds" class="text-2xl font-bold text-blue-600">—</p>
+                </div>
+                <div class="bg-green-100 p-3 rounded text-center">
+                    <p class="text-sm text-gray-600">Свободно</p>
+                    <p id="freeBeds" class="text-2xl font-bold text-green-600">—</p>
+                </div>
+                <div class="bg-yellow-100 p-3 rounded text-center">
+                    <p class="text-sm text-gray-600">Заселено</p>
+                    <p id="occupiedBeds" class="text-2xl font-bold text-orange-600">—</p>
+                </div>
+                <div class="bg-red-100 p-3 rounded text-center">
+                    <p class="text-sm text-gray-600">Процент</p>
+                    <p id="occupiedPercent" class="text-2xl font-bold text-red-600">—</p>
+                </div>
+            </div>
+            
+            <!-- Шахматка квартир -->
+            <div id="dormVisualization" class="grid grid-cols-auto gap-4">
+                <!-- Карточки квартир будут добавлены JavaScript'ом -->
+            </div>
+            
+            <!-- Легенда -->
+            <div class="mt-8 flex gap-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 bg-green-400 rounded"></div>
+                    <span>Есть свободные места</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 bg-yellow-300 rounded"></div>
+                    <span>Почти полная</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 bg-red-400 rounded"></div>
+                    <span>Полная</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Модальное окно редактирования -->
+<div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+        <h3 class="text-lg font-bold mb-4">Редактирование студента</h3>
+        
+        <div class="space-y-3" id="editFields">
+            <!-- Поля будут добавлены динамически -->
+        </div>
+        
+        <div class="mt-6 flex gap-3">
+            <button onclick="saveEdit()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded transition">
+                Сохранить
+            </button>
+            <button onclick="closeEdit()" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 rounded transition">
+                Отмена
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_BASE = 'http://127.0.0.1:8000/api/admin';
+const API_EXTENDED = 'http://127.0.0.1:8000/api/admin-ext';
+let currentTab = 'students';
+let currentCourse = 1;
+let currentEditingStudent = null;
+let currentSelectedStudent = null;
+
+// ===== ТАБЫ =====
+function switchTab(tab) {
+    // Скрываем все вкладки
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('border-blue-600', 'text-blue-600');
+        el.classList.add('border-transparent', 'text-gray-600');
+    });
+    
+    // Показываем нужную вкладку
+    document.getElementById(`tab-content-${tab}`).classList.remove('hidden');
+    document.getElementById(`tab-${tab}`).classList.add('border-blue-600', 'text-blue-600');
+    document.getElementById(`tab-${tab}`).classList.remove('border-transparent', 'text-gray-600');
+    
+    currentTab = tab;
+    
+    // Загружаем данные
+    if (tab === 'students') loadStudents();
+    else if (tab === 'settle') loadSettleForm();
+    else if (tab === 'journal') loadJournal();
+    else if (tab === 'dorm-map') loadDormMap();
+}
+
+// ===== УПРАВЛЕНИЕ СТУДЕНТАМИ =====
+async function loadStudents() {
+    try {
+        const res = await fetch(`${API_EXTENDED}/students`);
+        const students = await res.json();
+        
+        const tbody = document.getElementById('studentsList');
+        tbody.innerHTML = students.map(s => `
+            <tr class="hover:bg-gray-50">
+                <td class="border px-4 py-2">${s.iin}</td>
+                <td class="border px-4 py-2 editable cursor-pointer" onclick="editField(${s.id}, 'full_name', '${s.full_name}')">${s.full_name}</td>
+                <td class="border px-4 py-2">${s.course}</td>
+                <td class="border px-4 py-2">${s.faculty_specialty}</td>
+                <td class="border px-4 py-2 editable cursor-pointer" onclick="editField(${s.id}, 'phone_number', '${s.phone_number}')">${s.phone_number}</td>
+                <td class="border px-4 py-2">
+                    <span class="px-3 py-1 rounded-full text-sm font-semibold ${
+                        s.registration_status === 'Одобрен' ? 'bg-green-100 text-green-800' :
+                        s.registration_status === 'На рассмотрении' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-red-100 text-red-800'
+                    }">
+                        ${s.registration_status}
+                    </span>
+                </td>
+                <td class="border px-4 py-2">${s.apartment_number || '—'}</td>
+                <td class="border px-4 py-2 text-center">
+                    <button onclick="selectStudentForSettle(${s.id}, '${s.full_name}', ${s.course})" 
+                        class="text-blue-600 hover:underline text-sm font-medium">
+                        Заселить
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (error) {
+        console.error('Ошибка при загрузке студентов:', error);
+    }
+}
+
+// Редактирование данных (inline edit)
+async function editField(studentId, fieldName, currentValue) {
+    const newValue = prompt(`Новое значение для ${fieldName}:`, currentValue);
+    if (!newValue) return;
+    
+    try {
+        const updateData = { id: studentId };
+        updateData[fieldName] = newValue;
+        
+        const res = await fetch(`${API_EXTENDED}/students/${studentId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updateData)
+        });
+        
+        if (res.ok) {
+            alert('✅ Данные обновлены');
+            loadStudents();
+        } else {
+            alert('❌ Ошибка обновления');
+        }
+    } catch (error) {
+        console.error('Ошибка:', error);
+        alert('Ошибка при сохранении');
+    }
+}
+
+// ===== ЗАСЕЛЕНИЕ =====
+async function loadSettleForm() {
+    loadPendingStudents();
+    loadAvailableApartments();
+}
+
+async function loadPendingStudents() {
+    try {
+        const res = await fetch(`${API_EXTENDED}/students?status=На рассмотрении`);
+        const students = await res.json();
+        
+        const list = document.getElementById('pendingStudentsList');
+        list.innerHTML = students.map(s => `
+            <div onclick="selectStudentForSettle(${s.id}, '${s.full_name}', ${s.course})" 
+                class="p-3 border rounded-lg cursor-pointer hover:bg-blue-50 transition">
+                <p class="font-semibold">${s.full_name}</p>
+                <p class="text-sm text-gray-600">${s.iin} • Курс ${s.course}</p>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error('Ошибка при загрузке студентов:', error);
+    }
+}
+
+async function loadAvailableApartments() {
+    try {
+        const res = await fetch(`${API_EXTENDED}/apartments?available_only=true`);
+        const apartments = await res.json();
+        
+        const select = document.getElementById('apartmentsSelect');
+        select.innerHTML = apartments.map(a => `
+            <div onclick="selectApartment(${a.id}, '${a.apartment_number}', ${a.max_beds}, ${a.occupied_beds})" 
+                class="p-3 border rounded-lg cursor-pointer hover:bg-blue-50 transition">
+                <p class="font-semibold">Кв. ${a.apartment_number}</p>
+                <p class="text-sm text-gray-600">Свободно ${a.max_beds - a.occupied_beds} из ${a.max_beds} мест • РКА: ${a.rka_code}</p>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error('Ошибка при загрузке квартир:', error);
+    }
+}
+
+function selectStudentForSettle(studentId, fullName, course) {
+    currentSelectedStudent = { id: studentId, name: fullName, course };
+    document.getElementById('selectedStudentId').value = studentId;
+    document.getElementById('selectedStudentInfo').textContent = `${fullName} (${course} курс)`;
+    document.getElementById('settleForm').classList.remove('hidden');
+    document.getElementById('noSelection').classList.add('hidden');
+    document.getElementById('selectedApartmentInfo').textContent = '—';
+}
+
+function selectApartment(apartmentId, number, maxBeds, occupiedBeds) {
+    document.getElementById('selectedApartmentId').value = apartmentId;
+    document.getElementById('selectedApartmentInfo').textContent = 
+        `Кв. ${number} (свободно ${maxBeds - occupiedBeds} мест)`;
+}
+
+async function confirmSettle() {
+    const studentId = parseInt(document.getElementById('selectedStudentId').value);
+    const apartmentId = parseInt(document.getElementById('selectedApartmentId').value);
+    
+    if (!studentId || !apartmentId) {
+        alert('Выберите студента и квартиру!');
+        return;
+    }
+    
+    try {
+        const res = await fetch(`${API_EXTENDED}/settle-student`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ student_id: studentId, apartment_id: apartmentId })
+        });
+        
+        const result = await res.json();
+        
+        if (res.ok) {
+            alert(`✅ ${result.message}\n\nОрдер: ${result.order_number}`);
+            cancelSettle();
+            loadPendingStudents();
+            loadAvailableApartments();
+        } else {
+            alert('❌ Ошибка: ' + result.detail);
+        }
+    } catch (error) {
+        console.error('Ошибка:', error);
+        alert('Ошибка при заселении');
+    }
+}
+
+function cancelSettle() {
+    document.getElementById('settleForm').classList.add('hidden');
+    document.getElementById('noSelection').classList.remove('hidden');
+    document.getElementById('selectedStudentId').value = '';
+    document.getElementById('selectedApartmentId').value = '';
+}
+
+// ===== ЖУРНАЛ ПО КУРСАМ =====
+function switchCourse(course) {
+    document.querySelectorAll('.course-tab').forEach((el, idx) => {
+        const c = idx + 1;
+        if (c === course) {
+            el.classList.add('border-blue-600', 'text-blue-600');
+            el.classList.remove('border-transparent', 'text-gray-600');
+        } else {
+            el.classList.remove('border-blue-600', 'text-blue-600');
+            el.classList.add('border-transparent', 'text-gray-600');
+        }
+    });
+    currentCourse = course;
+    loadJournal();
+}
+
+async function loadJournal() {
+    try {
+        const res = await fetch(`${API_EXTENDED}/journal/${currentCourse}`);
+        const records = await res.json();
+        
+        const tbody = document.getElementById('journalTable');
+        tbody.innerHTML = records.map(r => `
+            <tr class="hover:bg-gray-50">
+                <td class="border px-4 py-2">${r.full_name}</td>
+                <td class="border px-4 py-2">${r.phone_number}</td>
+                <td class="border px-4 py-2 text-sm">${r.address_registered}</td>
+                <td class="border px-4 py-2">${r.apartment_number}</td>
+                <td class="border px-4 py-2 font-semibold text-blue-600">${r.order_number}</td>
+                <td class="border px-4 py-2">${new Date(r.settlement_date).toLocaleDateString('ru-RU')}</td>
+            </tr>
+        `).join('');
+        
+        if (records.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4">Нет заселенных студентов на этом курсе</td></tr>';
+        }
+    } catch (error) {
+        console.error('Ошибка при загрузке журнала:', error);
+    }
+}
+
+// ===== ВИЗУАЛИЗАЦИЯ ОБЩЕЖИТИЯ =====
+async function loadDormMap() {
+    try {
+        const res = await fetch(`${API_EXTENDED}/apartment-distribution`);
+        const apartments = await res.json();
+        
+        let totalBeds = 0, occupiedBeds = 0;
+        
+        const visualization = document.getElementById('dormVisualization');
+        visualization.innerHTML = apartments.map(a => {
+            totalBeds += a.max_beds;
+            occupiedBeds += a.occupied_beds;
+            
+            const freeSpaces = a.max_beds - a.occupied_beds;
+            let colorClass = freeSpaces > a.max_beds * 0.25 ? 'apartment-free' : 
+                            freeSpaces > 0 ? 'bg-yellow-200' : 'apartment-full';
+            
+            return `
+                <div class="apartment-card ${colorClass} p-4 rounded-lg border-2 border-gray-300 text-center">
+                    <p class="font-bold text-lg">Кв. ${a.apartment_number}</p>
+                    <p class="text-sm text-gray-700 mt-1">${a.occupied_beds}/${a.max_beds} мест</p>
+                    <p class="text-xs text-gray-600 mt-2">${a.residents || 'Пусто'}</p>
+                    <div class="mt-2 bg-white rounded h-2">
+                        <div class="bg-blue-600 h-full rounded" style="width: ${(a.occupied_beds/a.max_beds)*100}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        document.getElementById('totalBeds').textContent = totalBeds;
+        document.getElementById('freeBeds').textContent = totalBeds - occupiedBeds;
+        document.getElementById('occupiedBeds').textContent = occupiedBeds;
+        document.getElementById('occupiedPercent').textContent = ((occupiedBeds/totalBeds)*100).toFixed(1) + '%';
+    } catch (error) {
+        console.error('Ошибка при загрузке карты общежития:', error);
+    }
+}
+
+// ===== ФИЛЬТРЫ =====
+async function applyFilters() {
+    const name = document.getElementById('filterName').value;
+    const status = document.getElementById('filterStatus').value;
+    const course = document.getElementById('filterCourse').value;
+    
+    try {
+        let url = `${API_EXTENDED}/students`;
+        const params = [];
+        if (status) params.push(`status=${encodeURIComponent(status)}`);
+        if (course) params.push(`course=${course}`);
+        if (params.length) url += '?' + params.join('&');
+        
+        const res = await fetch(url);
+        let students = await res.json();
+        
+        // Фильтр по ФИО на клиенте
+        if (name) {
+            students = students.filter(s => s.full_name.toLowerCase().includes(name.toLowerCase()));
+        }
+        
+        const tbody = document.getElementById('studentsList');
+        tbody.innerHTML = students.map(s => `
+            <tr class="hover:bg-gray-50">
+                <td class="border px-4 py-2">${s.iin}</td>
+                <td class="border px-4 py-2">${s.full_name}</td>
+                <td class="border px-4 py-2">${s.course}</td>
+                <td class="border px-4 py-2">${s.faculty_specialty}</td>
+                <td class="border px-4 py-2">${s.phone_number}</td>
+                <td class="border px-4 py-2"><span class="px-2 py-1 rounded text-sm font-semibold 
+                    ${s.registration_status === 'Одобрен' ? 'bg-green-100 text-green-800' :
+                      s.registration_status === 'На рассмотрении' ? 'bg-yellow-100 text-yellow-800' :
+                      'bg-red-100 text-red-800'}">${s.registration_status}</span></td>
+                <td class="border px-4 py-2">${s.apartment_number || '—'}</td>
+                <td class="border px-4 py-2 text-center">
+                    <button onclick="selectStudentForSettle(${s.id}, '${s.full_name}', ${s.course})" class="text-blue-600 hover:underline text-sm">Заселить</button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (error) {
+        console.error('Ошибка при фильтрации:', error);
+    }
+}
+
+// ===== ЭКСПОРТ =====
+async function downloadExcel() {
+    try {
+        const res = await fetch(`${API_EXTENDED}/reports/excel`);
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Aigerim_Report_${new Date().getFullYear()}.xlsx`;
+        a.click();
+    } catch (error) {
+        console.error('Ошибка при скачивании:', error);
+        alert('Ошибка при скачивании отчета');
+    }
+}
+
+function closeEdit() {
+    document.getElementById('editModal').classList.add('hidden');
+}
+
+function logout() {
+    alert('Выход из системы');
+    window.location.href = '/angel_dorm_frontend/index.html';
+}
+
+// Загружаем студентов при открытии
+window.addEventListener('load', loadStudents);
+</script>
+
+</body>
+</html>

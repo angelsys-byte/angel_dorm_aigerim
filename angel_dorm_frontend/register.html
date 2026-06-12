@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Подача заявки | Дом студентов</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-gray-800">Дом студентов «Айгерим»</h1>
+            <p class="text-gray-500 text-sm mt-1">Заявка на заселение (Angel System)</p>
+        </div>
+
+        <div id="alertBox" class="hidden mb-4 p-4 rounded-lg text-sm text-center font-medium"></div>
+
+        <form id="registerForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">ИИН</label>
+                <input type="text" id="iin" maxlength="12" required placeholder="080504651820" 
+                    class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">ФИО (как в удостоверении)</label>
+                <input type="text" id="full_name" required placeholder="Сембай Гулшар Жандоскызы" 
+                    class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Дата рождения</label>
+                    <input type="date" id="birth_date" required 
+                        class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Телефон</label>
+                    <input type="tel" id="phone_number" required placeholder="87784841208" 
+                        class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Факультет / Специальность</label>
+                <input type="text" id="faculty_specialty" required placeholder="Драм театр/кино" 
+                    class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Курс</label>
+                    <select id="course" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <option value="1">1 курс</option>
+                        <option value="2">2 курс</option>
+                        <option value="3">3 курс</option>
+                        <option value="4">4 курс</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Основа обучения</label>
+                    <select id="funding_type" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <option value="Грант">Грант</option>
+                        <option value="Платно">Платно</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Биометрия (Фото студента) -->
+            <div class="border-t pt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-3">📸 Фото для биометрии</label>
+                
+                <!-- Превью фото -->
+                <div id="photoPreview" class="mb-4 hidden">
+                    <img id="previewImg" src="" alt="Ваше фото" class="w-full h-48 object-cover rounded-lg border-2 border-blue-500">
+                    <button type="button" id="removePhotoBtn" class="mt-2 text-red-600 text-sm font-medium hover:underline">
+                        ✕ Удалить фото
+                    </button>
+                </div>
+
+                <!-- Кнопки для загрузки фото -->
+                <div class="flex gap-2">
+                    <button type="button" id="cameraBtn" 
+                        class="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 font-medium py-2 px-3 rounded-lg transition border border-blue-300">
+                        📷 Камера
+                    </button>
+                    <button type="button" id="galleryBtn" 
+                        class="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 font-medium py-2 px-3 rounded-lg transition border border-blue-300">
+                        🖼️ Из галереи
+                    </button>
+                </div>
+                <input type="file" id="photoInput" accept="image/*" class="hidden">
+            </div>
+
+            <!-- Модальное окно для камеры -->
+            <div id="cameraModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                <div class="bg-white rounded-lg max-w-md w-full p-6">
+                    <h3 class="text-lg font-bold mb-4">📷 Снимок для биометрии</h3>
+                    <video id="cameraVideo" class="w-full rounded-lg mb-4 bg-black" autoplay playsinline></video>
+                    <div class="flex gap-2">
+                        <button type="button" id="captureBtn" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-lg">
+                            ✓ Снять фото
+                        </button>
+                        <button type="button" id="closeCameraBtn" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 rounded-lg">
+                            ✕ Отмена
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <input type="hidden" id="photoBase64">
+
+            <button type="submit" id="submitBtn" 
+                class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200">
+                Отправить заявку
+            </button>
+        </form>
+    </div>
+
+    <script>
+        let cameraStream = null;
+
+        // ===== УПРАВЛЕНИЕ КАМЕРОЙ И ФОТО =====
+        
+        // Кнопка "Камера"
+        document.getElementById('cameraBtn').addEventListener('click', async function() {
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('cameraVideo');
+            modal.classList.remove('hidden');
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'user' } 
+                });
+                video.srcObject = cameraStream;
+            } catch (error) {
+                showAlert('❌ Не удалось получить доступ к камере', 'error');
+                modal.classList.add('hidden');
+            }
+        });
+
+        // Кнопка "Снять фото"
+        document.getElementById('captureBtn').addEventListener('click', function() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            // Сохраняем как base64
+            const photoBase64 = canvas.toDataURL('image/jpeg');
+            document.getElementById('photoBase64').value = photoBase64;
+
+            // Показываем превью
+            document.getElementById('previewImg').src = photoBase64;
+            document.getElementById('photoPreview').classList.remove('hidden');
+
+            // Закрываем камеру
+            closeCamera();
+        });
+
+        // Кнопка "Отмена"
+        document.getElementById('closeCameraBtn').addEventListener('click', closeCamera);
+
+        function closeCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+            }
+            document.getElementById('cameraModal').classList.add('hidden');
+        }
+
+        // Кнопка "Из галереи"
+        document.getElementById('galleryBtn').addEventListener('click', function() {
+            document.getElementById('photoInput').click();
+        });
+
+        // Загрузка фото из галереи
+        document.getElementById('photoInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const photoBase64 = event.target.result;
+                    document.getElementById('photoBase64').value = photoBase64;
+                    document.getElementById('previewImg').src = photoBase64;
+                    document.getElementById('photoPreview').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Удалить фото
+        document.getElementById('removePhotoBtn').addEventListener('click', function() {
+            document.getElementById('photoBase64').value = '';
+            document.getElementById('photoInput').value = '';
+            document.getElementById('photoPreview').classList.add('hidden');
+        });
+
+        // ===== ОТПРАВКА ФОРМЫ =====
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const alertBox = document.getElementById('alertBox');
+            
+            // Собираем данные из формы
+            const payload = {
+                iin: document.getElementById('iin').value,
+                full_name: document.getElementById('full_name').value,
+                birth_date: document.getElementById('birth_date').value,
+                faculty_specialty: document.getElementById('faculty_specialty').value,
+                course: parseInt(document.getElementById('course').value),
+                funding_type: document.getElementById('funding_type').value,
+                phone_number: document.getElementById('phone_number').value,
+                photo: document.getElementById('photoBase64').value || null  // Фото опционально
+            };
+
+            // Проверка ИИН
+            if(payload.iin.length !== 12 || isNaN(payload.iin)) {
+                showAlert('ИИН должен состоять из 12 цифр!', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Отправка...';
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/student/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showAlert('✅ ' + result.message, 'success');
+                    document.getElementById('registerForm').reset();
+                    document.getElementById('photoPreview').classList.add('hidden');
+                    document.getElementById('photoBase64').value = '';
+                } else {
+                    showAlert('❌ Ошибка: ' + result.detail, 'error');
+                }
+            } catch (error) {
+                showAlert('❌ Ошибка соединения с сервером. Убедитесь, что бэкенд запущен.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Отправить заявку';
+            }
+        });
+
+        // Функция для показа красивых уведомлений
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            
+            if (type === 'success') {
+                alertBox.classList.add('bg-green-100', 'text-green-800');
+            } else {
+                alertBox.classList.add('bg-red-100', 'text-red-800');
+            }
+            
+            alertBox.innerHTML = message;
+        }
+    </script>
+</body>
+</html>

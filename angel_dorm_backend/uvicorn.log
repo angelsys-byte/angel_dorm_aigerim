@@ -1,0 +1,98 @@
+INFO:     Will watch for changes in these directories: ['/Users/angeldev/Desktop/ДС Айгерим/angel_dorm_backend']
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [26406] using StatReload
+INFO:     Started server process [26409]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:63172 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63175 - "POST /api/student/register HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:63175 - "GET /api/admin/applications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63179 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63183 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63189 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63191 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63193 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63197 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63202 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63204 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63209 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63211 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63213 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63224 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63228 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63230 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63232 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63237 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63240 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63242 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63246 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63248 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63250 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63259 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63261 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63263 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63266 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63269 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63271 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63274 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63278 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63281 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63281 - "GET /api/student/080504651820/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63283 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63286 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63290 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63292 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63295 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63297 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63306 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63332 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63580 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63832 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63890 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63994 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64391 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64701 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64892 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64916 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64921 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+WARNING:  StatReload detected changes in 'routers/student.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [26409]
+INFO:     Started server process [26638]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  StatReload detected changes in 'database.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [26638]
+INFO:     Started server process [26646]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  StatReload detected changes in 'routers/__init__.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [26646]
+INFO:     Started server process [26657]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:64941 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64944 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+WARNING:  StatReload detected changes in 'routers/guard.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [26657]
+INFO:     Started server process [26669]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:64988 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64990 - "GET /api/student/050601550481/qr_data HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [26669]
+INFO:     Stopping reloader process [26406]
